@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 同声传译助手</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">AI 同声传译助手</p>
+          <h1>实时双语字幕工作台</h1>
+        </div>
+        <div class="status-pill" id="connectionStatus">未连接</div>
+      </header>
+
+      <section class="control-band" aria-label="控制台">
+        <button class="primary-button" id="startDemoButton">开始 Demo 流</button>
+        <button class="ghost-button" id="stopDemoButton" disabled>停止</button>
+        <button class="ghost-button" id="micButton">麦克风输入</button>
+        <label class="file-button">
+          上传音频
+          <input id="audioFileInput" type="file" accept="audio/*" />
+        </label>
+        <div class="meter" aria-label="音频输入电平">
+          <span id="meterBar"></span>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <section class="live-panel" aria-label="当前字幕">
+          <div class="panel-heading">
+            <h2>当前句</h2>
+            <span id="latencyBadge">准实时</span>
+          </div>
+          <div class="current-subtitle" id="currentSubtitle">
+            <p class="source">等待输入音频</p>
+            <p class="target">中文字幕将在这里流式更新</p>
+          </div>
+        </section>
+
+        <aside class="insight-panel" aria-label="会话状态">
+          <h2>会话</h2>
+          <dl>
+            <div>
+              <dt>字幕</dt>
+              <dd id="segmentCount">0</dd>
+            </div>
+            <div>
+              <dt>修正</dt>
+              <dd id="revisionCount">0</dd>
+            </div>
+            <div>
+              <dt>窗口</dt>
+              <dd id="windowSize">-</dd>
+            </div>
+          </dl>
+          <div class="event-log" id="eventLog"></div>
+        </aside>
+      </section>
+
+      <section class="history-section" aria-label="历史字幕">
+        <div class="panel-heading">
+          <h2>字幕历史</h2>
+          <span>revision id 原地更新</span>
+        </div>
+        <div class="subtitle-list" id="subtitleList"></div>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>

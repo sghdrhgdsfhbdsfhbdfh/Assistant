@@ -1,0 +1,23 @@
+{
+  "name": "ai-simultaneous-interpreter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 同声传译助手：实时音频输入、流式字幕、滚动上下文修正的可演示作品。",
+  "main": "backend/src/server.js",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "test": "node backend/tests/revisionEngine.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ai",
+    "asr",
+    "translation",
+    "sse",
+    "subtitle"
+  ],
+  "author": "",
+  "license": "MIT"
+}

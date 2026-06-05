@@ -1,0 +1,26 @@
+{
+  "title": "AI interpretation technical talk demo",
+  "language": "en",
+  "targetLanguage": "zh-CN",
+  "segments": [
+    {
+      "id": "seg-001",
+      "source": "Welcome to this session on real-time AI interpretation systems.",
+      "target": "欢迎参加这场关于实时 AI 同声传译系统的分享。"
+    },
+    {
+      "id": "seg-002",
+      "sourceBeforeRevision": "The first layer is the cash that stores short audio windows.",
+      "targetBeforeRevision": "第一层是存放短音频窗口的现金。",
+      "sourceAfterRevision": "The first layer is the cache that stores short audio windows.",
+      "targetAfterRevision": "第一层是存放短音频窗口的缓存。"
+    },
+    {
+      "id": "seg-003",
+      "sourceBeforeRevision": "If the speaker says Kubernetis, the model may fix the term later.",
+      "targetBeforeRevision": "如果讲者说到 Kubernetis，模型可能稍后修正这个术语。",
+      "sourceAfterRevision": "If the speaker says Kubernetes, the model may fix the term later.",
+      "targetAfterRevision": "如果讲者说到 Kubernetes，模型可能稍后修正这个术语。"
+    }
+  ]
+}
