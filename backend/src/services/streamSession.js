@@ -49,6 +49,8 @@ function startSseDemo({ response, config }) {
     response.write(`data: ${JSON.stringify(payload)}\n\n`);
   };
 
+  response.write(": connected\n\n");
+
   write({
     type: "session.started",
     sessionId: `demo-${Date.now()}`,

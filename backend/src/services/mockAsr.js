@@ -7,7 +7,7 @@ function createPartialSegment(base, partialText, partialIndex) {
     startMs: base.startMs,
     endMs: base.endMs,
     source: partialText,
-    target: "",
+    target: base.target,
     status: "partial",
     confidence: Math.max(0.45, base.confidence - 0.18 + partialIndex * 0.05)
   };

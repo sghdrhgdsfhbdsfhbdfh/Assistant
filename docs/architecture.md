@@ -4,8 +4,9 @@
 
 后端分为四层：
 
-- 输入层：`server.js` 暴露 `/api/audio-chunk` 和 `/api/stream`。
+- 输入层：`server.js` 暴露 `/api/audio-chunk`、`/api/stream` 和 `/api/live/reset`。
 - ASR 层：`mockAsr.js` 生成中间识别和最终识别，后续可替换真实 ASR。
+- live 层：`liveSession.js` 将麦克风或上传音频 chunk 映射为准实时字幕事件。
 - 翻译层：`translator.js` 保留 mock 和 OpenAI 适配器。
 - 修正层：`revisionEngine.js` 管理上下文、术语记忆和字幕版本。
 
@@ -49,6 +50,17 @@
   }
 }
 ```
+
+## 音频输入链路
+
+浏览器麦克风和音频上传都会先连接 `/api/stream?mode=live`，再把音频片段发送到 `/api/audio-chunk`。当前 live mock 实现按音频片段推进 Demo ASR 结果，因此可以展示完整实时链路、字幕更新和历史修正。
+
+后端对音频接口做了基础加固：
+
+- 仅接受 `audio/*` 或 `application/octet-stream`。
+- 单请求大小受 `MAX_AUDIO_BYTES` 限制。
+- API 统一返回 JSON 错误。
+- CORS 可通过 `ALLOWED_ORIGIN` 配置。
 
 ## 真实 ASR 接入建议
 

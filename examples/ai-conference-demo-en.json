@@ -1,0 +1,5 @@
+﻿{
+    "english":  "Good morning everyone. Today I will explain how real time artificial intelligence can help people understand international conferences. The system listens to the speaker, recognizes the English sentence, translates it into Chinese, and updates the subtitle when later context makes the meaning clearer. This is especially useful for technical talks, online courses, and cross border meetings.",
+    "chinese":  "大家早上好。今天我将说明实时人工智能如何帮助人们理解国际会议。系统会聆听演讲者的声音，识别英文句子，将其翻译成中文，并在后续上下文让含义更清楚时更新字幕。这对于技术演讲、在线课程和跨境会议尤其有用。",
+    "file":  "examples/ai-conference-demo-en.wav"
+}

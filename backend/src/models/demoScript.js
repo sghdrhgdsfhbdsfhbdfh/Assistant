@@ -63,7 +63,7 @@ const demoSegments = [
       "Then we translate with a rolling context window of three sentences"
     ],
     source: "Then we translate with a rolling context window of three sentences.",
-    target: "随后我们用三句话的滚动上下文进行翻译。",
+    target: "随后我们使用三句话的滚动上下文窗口进行翻译。",
     confidence: 0.91
   },
   {

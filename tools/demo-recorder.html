@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>AI 同声传译助手 Demo Recorder</title>
+    <style>
+      body {
+        margin: 0;
+        background: #111;
+        color: white;
+        font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+      }
+
+      canvas {
+        display: block;
+        width: 1280px;
+        height: 720px;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="recordButton" style="position: fixed; z-index: 10; left: 16px; top: 16px; padding: 10px 14px;">Record Demo</button>
+    <a id="downloadLink" download="demo-video.webm" style="position: fixed; z-index: 10; left: 150px; top: 22px; color: white;">waiting</a>
+    <div id="recordStatus" style="position: fixed; z-index: 10; left: 260px; top: 22px; color: white;">idle</div>
+    <canvas id="stage" width="1280" height="720"></canvas>
+    <script>
+      const canvas = document.getElementById("stage");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const scenes = [
+        {
+          start: 0,
+          end: 8,
+          title: "AI 同声传译助手",
+          subtitle: "实时音频输入、双语字幕、自动修正",
+          status: "Demo 作品总览",
+          lines: [
+            ["英文原文", "Welcome to this session on real-time AI interpretation systems."],
+            ["中文字幕", "欢迎参加这场关于实时 AI 同声传译系统的分享。"]
+          ],
+          stats: ["Node.js SSE", "Web Audio", "Revision Engine"]
+        },
+        {
+          start: 8,
+          end: 18,
+          title: "实时输入模块",
+          subtitle: "麦克风与音频上传都会进入 live mock 字幕流",
+          status: "音频采集中",
+          lines: [
+            ["输入", "麦克风音频 / 上传音频文件"],
+            ["后端", "POST /api/audio-chunk  分片接收"],
+            ["反馈", "电平、进度、错误状态实时提示"]
+          ],
+          stats: ["Content-Type 校验", "20MB 限制", "统一错误返回"]
+        },
+        {
+          start: 18,
+          end: 30,
+          title: "流式识别与翻译",
+          subtitle: "SSE 推送中间识别、最终字幕和中文翻译",
+          status: "流式传译",
+          lines: [
+            ["中间结果", "The first layer is the cash"],
+            ["最终原文", "The first layer is the cash that stores short audio windows."],
+            ["实时翻译", "第一层是存放短音频窗口的现金。"]
+          ],
+          stats: ["subtitle.partial", "subtitle.upsert", "revision id"]
+        },
+        {
+          start: 30,
+          end: 44,
+          title: "自动修正机制",
+          subtitle: "后续上下文到达后，历史字幕原地更新",
+          status: "已修正 1 次",
+          revision: true,
+          lines: [
+            ["后续上下文", "This is similar to CPU cache invalidation, not cash in a wallet."],
+            ["修正前", "cash / 现金"],
+            ["修正后", "cache / 缓存"]
+          ],
+          stats: ["滚动上下文", "术语统一", "历史字幕更新"]
+        },
+        {
+          start: 44,
+          end: 56,
+          title: "专有名词统一",
+          subtitle: "Kubernetis 在后续上下文中被修正为 Kubernetes",
+          status: "已修正 2 次",
+          revision: true,
+          lines: [
+            ["修正前", "If the speaker says Kubernetis..."],
+            ["修正后", "If the speaker says Kubernetes..."],
+            ["中文", "如果讲者说到 Kubernetes，模型可能稍后修正这个术语。"]
+          ],
+          stats: ["Kubernetes", "CPU cache", "技术演讲场景"]
+        },
+        {
+          start: 56,
+          end: 70,
+          title: "工程化与交付",
+          subtitle: "前后端可本地运行，测试覆盖核心修正链路",
+          status: "可提交最终版",
+          lines: [
+            ["前端", "原生 HTML/CSS/JS，EventSource 流式消费"],
+            ["后端", "Node.js 原生 HTTP，SSE，LiveSession，RevisionEngine"],
+            ["验证", "npm test：修正引擎、Demo 流、live 音频流"]
+          ],
+          stats: ["README 完整", ".env.example", "Demo 脚本"]
+        }
+      ];
+
+      function sceneAt(t) {
+        return scenes.find((scene) => t >= scene.start && t < scene.end) || scenes[scenes.length - 1];
+      }
+
+      function roundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function fillTextWrapped(text, x, y, maxWidth, lineHeight) {
+        const chars = Array.from(text);
+        let line = "";
+        let offset = 0;
+        for (const char of chars) {
+          const next = line + char;
+          if (ctx.measureText(next).width > maxWidth && line) {
+            ctx.fillText(line, x, y + offset);
+            line = char;
+            offset += lineHeight;
+          } else {
+            line = next;
+          }
+        }
+        if (line) {
+          ctx.fillText(line, x, y + offset);
+        }
+      }
+
+      function drawButton(x, y, label, primary) {
+        ctx.fillStyle = primary ? "#0f766e" : "#ffffff";
+        ctx.strokeStyle = primary ? "#0f766e" : "#d7d3c8";
+        roundedRect(x, y, 130, 42, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = primary ? "#ffffff" : "#202124";
+        ctx.font = "700 17px Microsoft YaHei";
+        ctx.textAlign = "center";
+        ctx.fillText(label, x + 65, y + 27);
+        ctx.textAlign = "left";
+      }
+
+      function draw(t) {
+        const scene = sceneAt(t);
+        const local = (t - scene.start) / Math.max(1, scene.end - scene.start);
+        ctx.fillStyle = "#f6f4ef";
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = "#0f766e";
+        ctx.font = "700 22px Microsoft YaHei";
+        ctx.fillText("AI 同声传译助手", 70, 64);
+        ctx.fillStyle = "#202124";
+        ctx.font = "800 48px Microsoft YaHei";
+        ctx.fillText(scene.title, 70, 124);
+        ctx.fillStyle = "#626762";
+        ctx.font = "24px Microsoft YaHei";
+        ctx.fillText(scene.subtitle, 70, 164);
+
+        roundedRect(1040, 54, 150, 42, 8);
+        ctx.fillStyle = scene.revision ? "#fae6df" : "#dff3ef";
+        ctx.fill();
+        ctx.fillStyle = scene.revision ? "#b4533c" : "#0f766e";
+        ctx.font = "700 18px Microsoft YaHei";
+        ctx.textAlign = "center";
+        ctx.fillText(scene.status, 1115, 81);
+        ctx.textAlign = "left";
+
+        drawButton(70, 204, "开始 Demo", true);
+        drawButton(214, 204, "麦克风", false);
+        drawButton(358, 204, "上传音频", false);
+
+        roundedRect(70, 270, 770, 250, 8);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = "#d7d3c8";
+        ctx.stroke();
+
+        ctx.fillStyle = "#202124";
+        ctx.font = "800 28px Microsoft YaHei";
+        ctx.fillText("当前字幕", 100, 322);
+
+        scene.lines.forEach((line, index) => {
+          const y = 368 + index * 52;
+          ctx.fillStyle = "#626762";
+          ctx.font = "700 18px Microsoft YaHei";
+          ctx.fillText(line[0], 100, y);
+          ctx.fillStyle = index === scene.lines.length - 1 ? "#202124" : "#626762";
+          ctx.font = index === scene.lines.length - 1 ? "800 28px Microsoft YaHei" : "22px Microsoft YaHei";
+          fillTextWrapped(line[1], 220, y, 560, 32);
+        });
+
+        roundedRect(875, 270, 335, 250, 8);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = "#d7d3c8";
+        ctx.stroke();
+        ctx.fillStyle = "#202124";
+        ctx.font = "800 24px Microsoft YaHei";
+        ctx.fillText("会话状态", 905, 318);
+        const labels = ["字幕", "修正", "窗口"];
+        const values = scene.revision ? ["8", "2", "4"] : ["实时", scene.status.includes("修正") ? "1" : "0", "4"];
+        labels.forEach((label, i) => {
+          ctx.fillStyle = "#626762";
+          ctx.font = "16px Microsoft YaHei";
+          ctx.fillText(label, 905 + i * 92, 365);
+          ctx.fillStyle = "#202124";
+          ctx.font = "800 34px Microsoft YaHei";
+          ctx.fillText(values[i], 905 + i * 92, 406);
+        });
+
+        roundedRect(70, 552, 1140, 96, 8);
+        ctx.fillStyle = scene.revision ? "#fae6df" : "#fffdf8";
+        ctx.fill();
+        ctx.strokeStyle = scene.revision ? "#b4533c" : "#d7d3c8";
+        ctx.stroke();
+        ctx.fillStyle = "#626762";
+        ctx.font = "700 16px Microsoft YaHei";
+        ctx.fillText("字幕历史 / 修正提示", 100, 590);
+        ctx.fillStyle = scene.revision ? "#b4533c" : "#202124";
+        ctx.font = "700 23px Microsoft YaHei";
+        ctx.fillText(scene.revision ? "历史字幕已按 segment id 原地更新，revision id +1" : "中间结果和最终结果会持续进入历史字幕列表", 100, 625);
+
+        scene.stats.forEach((stat, i) => {
+          roundedRect(850 + i * 112, 588, 100, 34, 8);
+          ctx.fillStyle = "#f0ede6";
+          ctx.fill();
+          ctx.fillStyle = "#626762";
+          ctx.font = "700 14px Microsoft YaHei";
+          ctx.textAlign = "center";
+          ctx.fillText(stat, 900 + i * 112, 611);
+          ctx.textAlign = "left";
+        });
+
+        const progress = Math.min(1, t / 70);
+        ctx.fillStyle = "#d7d3c8";
+        ctx.fillRect(70, 682, 1140, 8);
+        ctx.fillStyle = "#0f766e";
+        ctx.fillRect(70, 682, 1140 * progress, 8);
+
+        if (scene.revision) {
+          ctx.globalAlpha = 0.28 + Math.sin(local * Math.PI * 6) * 0.08;
+          ctx.strokeStyle = "#b4533c";
+          ctx.lineWidth = 5;
+          roundedRect(88, 340, 735, 160, 8);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = 1;
+        }
+      }
+
+      window.recordDemo = async function recordDemo(audioUrl) {
+        const audioContext = new AudioContext();
+        const audioBuffer = await fetch(audioUrl).then((response) => response.arrayBuffer()).then((buffer) => audioContext.decodeAudioData(buffer));
+        const destination = audioContext.createMediaStreamDestination();
+        const source = audioContext.createBufferSource();
+        source.buffer = audioBuffer;
+        source.connect(destination);
+        const canvasStream = canvas.captureStream(30);
+        const stream = new MediaStream([...canvasStream.getVideoTracks(), ...destination.stream.getAudioTracks()]);
+        const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus") ? "video/webm;codecs=vp9,opus" : "video/webm";
+        const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 2500000 });
+        const chunks = [];
+        recorder.ondataavailable = (event) => {
+          if (event.data.size) chunks.push(event.data);
+        };
+
+        let start = performance.now();
+        let raf = 0;
+        function tick(now) {
+          const elapsed = (now - start) / 1000;
+          draw(elapsed);
+          if (elapsed < audioBuffer.duration + 0.3) {
+            raf = requestAnimationFrame(tick);
+          }
+        }
+
+        const finished = new Promise((resolve) => {
+          recorder.onstop = resolve;
+        });
+        const stopTimer = setTimeout(() => {
+          if (recorder.state !== "inactive") {
+            recorder.stop();
+          }
+        }, Math.ceil((audioBuffer.duration + 0.5) * 1000));
+
+        draw(0);
+        recorder.start(1000);
+        start = performance.now();
+        source.start();
+        raf = requestAnimationFrame(tick);
+        await finished;
+        clearTimeout(stopTimer);
+        cancelAnimationFrame(raf);
+
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+        return {
+          mimeType: blob.type,
+          size: blob.size,
+          duration: audioBuffer.duration,
+          dataUrl
+        };
+      };
+
+      document.getElementById("recordButton").addEventListener("click", async () => {
+        const status = document.getElementById("recordStatus");
+        const link = document.getElementById("downloadLink");
+        try {
+          status.textContent = "recording";
+          const result = await window.recordDemo("/demo-video-narration-short.wav");
+          link.href = result.dataUrl;
+          link.textContent = `download ${Math.round(result.size / 1024)} KB`;
+          status.textContent = "done";
+        } catch (error) {
+          status.textContent = `error: ${error.message}`;
+        }
+      });
+
+      draw(0);
+    </script>
+  </body>
+</html>

@@ -17,11 +17,11 @@
       </header>
 
       <section class="control-band" aria-label="控制台">
-        <button class="primary-button" id="startDemoButton">开始 Demo 流</button>
+        <button class="primary-button" id="startDemoButton">播放内置演示</button>
         <button class="ghost-button" id="stopDemoButton" disabled>停止</button>
-        <button class="ghost-button" id="micButton">麦克风输入</button>
+        <button class="ghost-button" id="micButton">实时翻译麦克风</button>
         <label class="file-button">
-          上传音频
+          翻译音频文件
           <input id="audioFileInput" type="file" accept="audio/*" />
         </label>
         <div class="meter" aria-label="音频输入电平">
@@ -37,7 +37,7 @@
           </div>
           <div class="current-subtitle" id="currentSubtitle">
             <p class="source">等待输入音频</p>
-            <p class="target">中文字幕将在这里流式更新</p>
+            <p class="target">中文翻译会在这里流式更新</p>
           </div>
         </section>
 
